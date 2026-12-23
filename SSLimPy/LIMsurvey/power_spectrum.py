@@ -585,7 +585,6 @@ class PowerSpectra:
                 L_ell = legendre(ell)(mu)
                 return (
                     simpson(y=Pobs * norm * L_ell[None, :, None], x=mu, axis=1)
-                    * Pobs.unit
                 )
 
         elif self.mu_kind == "gauss":
