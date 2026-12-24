@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "SSLimPy"
-version = "0.1.0"
-description = "Single-dish Spectral Line intensity Mapping with Python"
+version = "1.0.0"
+description = "Toolkit for Line intensity Mapping with Python"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
