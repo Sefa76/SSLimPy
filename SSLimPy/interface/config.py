@@ -1,223 +1,211 @@
 # This class defines global variables that will not change through
 # the computation of one fisher matrix/ chain/ etc
 import os
+from copy import copy
+from importlib.resources import files
+
 import yaml
 from astropy import units as u
 
-def init(
-    settings_dict=dict(),
-    camb_yaml_file=None,
-    class_yaml_file=None,
-    obspars_dict=dict(),
-    cosmopars=dict(),
-    halopars=dict(),
-    astropars=dict(),
-    BAOpars=dict(),
-):
-    """This class is to handle the configuration for the computation as well as the fiducial parameters. It then gives access to all global variables
 
-    Parameters
-    ----------
-    settings        : dict
-                      A dictionary containing all additional neccessary options for the computation
-    obspars_dict    : dict
-                      A dictionary containing survey specifications
-    camb_yaml_file  : String
-                      A path containing the configuration of the EBS camb. Defaults to the default
-    class_yaml_file : String
-                      A path containing the configuration of the EBS class. Defaults to the default
-    cosmopars       : dict, optional
-                      A dictionary containing the fiducial cosmological parameters
-    astropars       : dict, optional
-                      A dictionary containing the fiducial astrophysical parameters
-    BAOpars         : dict, optional
-                      A dictionary containing the fiducial BAO toy-model parameters for BAO-only analysis
-    """
+class Configuration:
+    def __init__(
+        self,
+        settings_dict=dict(),
+        camb_yaml_file=None,
+        class_yaml_file=None,
+        obspars_dict=dict(),
+        cosmopars=dict(),
+        halopars=dict(),
+        astropars=dict(),
+    ):
+        """This class is to handle the configuration for the computation as well as the fiducial parameters. It then gives access to all global variables
 
-    # Set global defaults for the settings dictionary
-    global settings
-    settings = settings_dict
+        Parameters
+        ----------
+        settings        : dict
+                        A dictionary containing all additional neccessary options for the computation
+        obspars_dict    : dict
+                        A dictionary containing survey specifications
+        camb_yaml_file  : String
+                        A path containing the configuration of the EBS camb. Defaults to the default
+        class_yaml_file : String
+                        A path containing the configuration of the EBS class. Defaults to the default
+        cosmopars       : dict, optional
+                        A dictionary containing the fiducial cosmological parameters
+        astropars       : dict, optional
+                        A dictionary containing the fiducial astrophysical parameters
+        """
 
-    # Cosmology numerics
-    settings.setdefault("nonlinearMatpow", True)
-    settings.setdefault("share_delta_neff", True)
-    settings.setdefault("LP_rescale_ini_As", 2.1e-9)
-    settings.setdefault("LP_rescale_boost", 2)
-    settings.setdefault("cosmo_model", "LCDM")
-    settings.setdefault("code", "camb")
-    settings.setdefault("h-units", False)
-    settings.setdefault("do_pheno_ncdm", False)
+        # Set global defaults for the settings dictionary
+        self.settings = copy(settings_dict)
 
-    # Savgol numerics
-    settings.setdefault("savgol_polyorder", 3)
-    settings.setdefault("savgol_width", 1.358528901113328)
-    settings.setdefault("savgol_internalsamples", 800)
-    settings.setdefault("savgol_internalkmin", 0.001)
+        # Cosmology numerics
+        self.settings.setdefault("nonlinearMatpow", True)
+        self.settings.setdefault("share_delta_neff", False)
+        self.settings.setdefault("LP_rescale_ini_As", 2.1e-9)
+        self.settings.setdefault("LP_rescale_boost", 2)
+        self.settings.setdefault("cosmo_model", "LCDM")
+        self.settings.setdefault("code", "camb")
+        self.settings.setdefault("h-units", False)
+        self.settings.setdefault("do_pheno_ncdm", False)
 
-    # Pk numerics
-    settings.setdefault("k_kind", "log")
-    settings.setdefault("kmin", 1.0e-3 * u.Mpc**-1)
-    settings.setdefault("kmax", 50 * u.Mpc**-1)
-    settings.setdefault("nk", 200)
-    settings.setdefault("zmin", 0)
-    settings.setdefault("zmax", 5)
-    settings.setdefault("nz", 32)
-    settings.setdefault("downsample_conv_q", 1)
-    settings.setdefault("downsample_conv_muq", 8)
-    settings.setdefault("nnodes_legendre", 9)
+        # Dewiggeling numerics
+        self.settings.setdefault("smooth_internal_kmin", 1e-3 * u.Mpc**-1)
+        self.settings.setdefault("smooth_internal_kmax", 10 * u.Mpc**-1)
+        self.settings.setdefault("smooth_internal_samples", 800)
+        self.settings.setdefault("smooth_internal_width", 1.5)
+        self.settings.setdefault("smooth_internal_polyorder", 3)
 
-    # Pk specifications
-    settings.setdefault("do_Jysr", False)
-    settings.setdefault("fix_cosmo_nl_terms", True)
+        # Pk numerics
+        self.settings.setdefault("k_kind", "log")
+        self.settings.setdefault("kmin", 1.0e-4 * u.Mpc**-1)
+        self.settings.setdefault("kmax", 10 * u.Mpc**-1)
+        self.settings.setdefault("nk", 250)
+        self.settings.setdefault("zmin", 0)
+        self.settings.setdefault("zmax", 5)
+        self.settings.setdefault("nz", 32)
+        self.settings.setdefault("downsample_conv_q", 1)
+        self.settings.setdefault("downsample_conv_muq", 8)
+        self.settings.setdefault("nnodes_legendre", 9)
 
-    # Pk contributions
-    settings.setdefault("QNLpowerspectrum", True)
-    settings.setdefault("TracerPowerSpectrum", "matter")
-    settings.setdefault("do_RSD", True)
-    settings.setdefault("nonlinearRSD", True)
-    settings.setdefault("FoG_damp", "Lorentzian")
-    settings.setdefault("halo_model_PS", False)
-    settings.setdefault("Smooth_resolution", True)
-    settings.setdefault("Smooth_window", False)
+        # Pk specifications
+        # self.settings.setdefault("do_Jysr", False) #This should have to do with astro
+        self.settings.setdefault("fix_cosmo_nl_terms", True)
 
-    # Pk FFTlog approximation
-    settings.setdefault("Log-extrap", 10)
-    settings.setdefault("LogN_modes", 10)
+        # Pk contributions
+        self.settings.setdefault("QNLpowerspectrum", True)
+        self.settings.setdefault("TracerPowerSpectrum", "matter")
+        self.settings.setdefault("do_RSD", True)
+        self.settings.setdefault("nonlinearRSD", True)
+        self.settings.setdefault("FoG_damp", "Lorentzian")
+        self.settings.setdefault("halo_model_PS", False)
+        self.settings.setdefault("Smooth_resolution", True)
+        self.settings.setdefault("Smooth_window", False)
 
+        # Pk FFTlog approximation
+        self.settings.setdefault("FFTlog_kmin", 1e-6 * u.Mpc**-1)
+        self.settings.setdefault("FFTlog_kmax", 1000 * u.Mpc**-1)
+        self.settings.setdefault("FFTlog_LogN", 10)
 
-    # VID numerics
-    settings.setdefault("Tmin_VID", 1e-2 * u.uK)
-    settings.setdefault("Tmax_VID", 100 * u.uK)
-    settings.setdefault("fT0_min", 1e-5 * u.uK**-1)
-    settings.setdefault("fT0_max", 1e4 * u.uK**-1)
-    settings.setdefault("fT_min", 1e-5 * u.uK**-1)
-    settings.setdefault("fT_max", 1e5 * u.uK**-1)
-    settings.setdefault("nfT0", 1000)
-    settings.setdefault("sigma_PT_stable", 0.0 * u.uK)
-    settings.setdefault("nT", int(2**18))
-    settings.setdefault("smooth_VID", True)
-    settings.setdefault("Nbin_hist", 100)
-    settings.setdefault("linear_VID_bin", False)
-    settings.setdefault("subtract_VID_mean", False)
-    settings.setdefault("Lsmooth_tol", 7)
-    settings.setdefault("T0_Nlogsigma", 4)
-    settings.setdefault("n_leggauss_nodes_FT", "../nodes1e5.txt")
-    settings.setdefault("n_leggauss_nodes_IFT", "../nodes1e4.txt")
+        # VID numerics
+        self.settings.setdefault("Tmin_VID", 1e-2 * u.uK)
+        self.settings.setdefault("Tmax_VID", 100 * u.uK)
+        self.settings.setdefault("fT0_min", 1e-5 * u.uK**-1)
+        self.settings.setdefault("fT0_max", 1e4 * u.uK**-1)
+        self.settings.setdefault("fT_min", 1e-5 * u.uK**-1)
+        self.settings.setdefault("fT_max", 1e5 * u.uK**-1)
+        self.settings.setdefault("nfT0", 1000)
+        self.settings.setdefault("sigma_PT_stable", 0.0 * u.uK)
+        self.settings.setdefault("nT", int(2**18))
+        self.settings.setdefault("smooth_VID", True)
+        self.settings.setdefault("Nbin_hist", 100)
+        self.settings.setdefault("linear_VID_bin", False)
+        self.settings.setdefault("subtract_VID_mean", False)
+        self.settings.setdefault("Lsmooth_tol", 7)
+        self.settings.setdefault("T0_Nlogsigma", 4)
+        self.settings.setdefault("n_leggauss_nodes_FT", "../nodes1e5.txt")
+        self.settings.setdefault("n_leggauss_nodes_IFT", "../nodes1e4.txt")
 
-    # Output settings
-    settings.setdefault("verbosity", 1)
-    settings.setdefault("output", [])
+        # Output settings
+        self.settings.setdefault("verbosity", 1)
+        self.settings.setdefault("output", [])
 
-    # Load Boltzmann solver files
-    global input_type
-    input_type = settings["code"]
+        # Load Boltzmann solver files
+        self.input_type = self.settings["code"]
 
-    file_location = os.path.dirname(__file__)
-
-    if input_type == "camb":
-        global boltzmann_cambpars
-        if camb_yaml_file:
-            if os.path.exists(camb_yaml_file):
-                file_content_camb = yaml.safe_load(open(camb_yaml_file))
-            else:
-                print("You asked for CAMB but the yaml path you passed did not exist")
-                raise ValueError
-        else:
-            file_content_camb = yaml.safe_load(
-                open(
-                    os.path.join(
-                        file_location, "../../input/solver_files/camb_default.yaml"
+        if self.input_type == "camb":
+            if camb_yaml_file:
+                if os.path.exists(camb_yaml_file):
+                    with open(camb_yaml_file, encoding="utf-8") as yaml_file:
+                        file_content_camb = yaml.safe_load(yaml_file)
+                else:
+                    print(
+                        "You asked for CAMB but the yaml path you passed did not exist"
                     )
-                )
-            )
-        boltzmann_cambpars = file_content_camb
-
-    if input_type == "class":
-        global boltzmann_classpars
-        if class_yaml_file:
-            if os.path.exists(class_yaml_file):
-                file_content_class = yaml.safe_load(open(class_yaml_file))
+                    raise ValueError
             else:
-                print("You asked for CLASS but the yaml path you passed did not exist")
-                raise ValueError
-        else:
-            file_content_class = yaml.safe_load(
-                open(
-                    os.path.join(
-                        file_location, "../../input/solver_files/class_default.yaml"
+                camb_default = files("SSLimPy.data").joinpath("camb_default.yaml")
+                with camb_default.open("r", encoding="utf-8") as yaml_file:
+                    file_content_camb = yaml.safe_load(yaml_file)
+            self.boltzmann_cambpars = file_content_camb
+
+        if self.input_type == "class":
+            if class_yaml_file:
+                if os.path.exists(class_yaml_file):
+                    with open(class_yaml_file, encoding="utf-8") as yaml_file:
+                        file_content_class = yaml.safe_load(yaml_file)
+                else:
+                    print(
+                        "You asked for CLASS but the yaml path you passed did not exist"
                     )
+                    raise ValueError
+            else:
+                class_default = files("SSLimPy.data").joinpath("class_default.yaml")
+                with class_default.open("r", encoding="utf-8") as yaml_file:
+                    file_content_class = yaml.safe_load(yaml_file)
+            self.boltzmann_classpars = file_content_class
+
+        self.fiducialcosmoparams = copy(cosmopars)
+
+        # seperate the nuiscance-like cosmology parameters
+        # add new ones here
+        self.nuiscance_like_params_names = ["f_NL", "slope_ncdm", "k_cut_ncdm"]
+
+        self.fiducialnuiscancelikeparams = dict()
+        for key in cosmopars:
+            if key in self.nuiscance_like_params_names:
+                self.fiducialnuiscancelikeparams[key] = self.fiducialcosmoparams.pop(
+                    key
                 )
-            )
-        boltzmann_classpars = file_content_class
 
-    global fiducialcosmoparams
-    fiducialcosmoparams = cosmopars
+        self.fiducialfullcosmoparams = {
+            **self.fiducialcosmoparams,
+            **self.fiducialnuiscancelikeparams,
+        }
 
-    # seperate the nuiscance-like cosmology parameters
-    # add new ones here
-    global nuiscance_like_params_names
-    nuiscance_like_params_names = ["f_NL", "slope_ncdm", "k_cut_ncdm"]
+        self.fiducialhaloparams = copy(halopars)
 
-    global fiducialnuiscancelikeparams
-    fiducialnuiscancelikeparams = dict()
-    for key in cosmopars:
-        if key in nuiscance_like_params_names:
-            fiducialnuiscancelikeparams[key] = cosmopars.pop(key)
+        self.fiducialspecparams = copy(obspars_dict)
 
-    global fiducialfullcosmoparams
-    fiducialfullcosmoparams = {**fiducialcosmoparams, **fiducialnuiscancelikeparams}
+        self.fiducialastroparams = copy(astropars)
 
-    global fiducialhaloparams
-    fiducialhaloparams = halopars
+        self.initialize_fiducialcosmo()
+        self.initialize_fiducialhalomodel()
+        self.initialize_fiducialspecs()
+        self.initialize_fiducialastro()
 
-    global fiducialspecparams
-    fiducialspecparams = obspars_dict
+    def initialize_fiducialcosmo(self):
+        from SSLimPy.cosmology import cosmology
 
-    global fiducialastroparams
-    fiducialastroparams = astropars
+        self.fiducialcosmo = cosmology.CosmoFunctions(
+            cfg=self,
+            cosmopars=self.fiducialcosmoparams,
+            nuiscance_like=self.fiducialnuiscancelikeparams,
+            input_type=self.input_type,
+        )
 
-    initialize_fiducialcosmo()
-    initialize_fiducialhalomodel()
-    initialize_fiducialspecs()
-    initialize_fiducialastro()
+    def initialize_fiducialhalomodel(self):
+        from SSLimPy.cosmology import halo_model
 
-    global fiducialBAOparams
-    fiducialBAOparams = BAOpars
+        self.fiducialhalomodel = halo_model.HaloModel(
+            cosmo=self.fiducialcosmo,
+            halopars=self.fiducialhaloparams,
+        )
 
-def initialize_fiducialcosmo():
-    from SSLimPy.cosmology import cosmology
-    global fiducialcosmo
+    def initialize_fiducialspecs(self):
+        from SSLimPy.cosmology import survey_specs
 
-    fiducialcosmo = cosmology.CosmoFunctions(
-        cosmopars=fiducialcosmoparams,
-        nuiscance_like=fiducialnuiscancelikeparams,
-        input_type=input_type,
-    )
+        self.fiducialspecs = survey_specs.LIMSuvey(
+            obspars=self.fiducialspecparams,
+            cosmo=self.fiducialcosmo,
+        )
 
-def initialize_fiducialhalomodel():
-    from SSLimPy.cosmology import halo_model
-    global fiducialhalomodel
+    def initialize_fiducialastro(self):
+        from SSLimPy.cosmology import astro
 
-    fiducialhalomodel = halo_model.HaloModel(
-        cosmo= fiducialcosmo,
-        halopars= fiducialhaloparams,
-    )
-
-def initialize_fiducialspecs():
-    from SSLimPy.interface import survey_specs
-    global fiducialspecs
-
-    fiducialspecs = survey_specs.SurveySpecifications(
-        obspars= fiducialspecparams,
-        cosmo= fiducialcosmo,
-    )
-
-def initialize_fiducialastro():
-    from SSLimPy.cosmology import astro
-    global fiducialastro
-
-    fiducialastro = astro.AstroFunctions(
-        halomodel= fiducialhalomodel,
-        survey_specs= fiducialspecs,
-        astropars= fiducialastroparams
-    )
+        self.fiducialastro = astro.AstroFunctions(
+            halomodel=self.fiducialhalomodel,
+            survey_specs=self.fiducialspecs,
+            astropars=self.fiducialastroparams,
+        )
