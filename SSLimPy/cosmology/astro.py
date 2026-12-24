@@ -8,7 +8,7 @@ from scipy.interpolate import RectBivariateSpline
 from SSLimPy.cosmology.halo_model import HaloModel
 from SSLimPy.cosmology.fitting_functions import luminosity_functions as lf
 from SSLimPy.cosmology.fitting_functions import mass_luminosity as ml
-from SSLimPy.interface.survey_specs import LIMSuvey
+from SSLimPy.cosmology.survey_specs import LIMSuvey
 from SSLimPy.utils.utils import *
 
 
