@@ -9,7 +9,7 @@ from SSLimPy.interface.config import Configuration
 from SSLimPy.cosmology import cosmology
 from SSLimPy.cosmology import halo_model
 from SSLimPy.cosmology import astro
-from SSLimPy.interface import survey_specs
+from SSLimPy.cosmology import survey_specs
 
 
 def update_surveySpecs(
